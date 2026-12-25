@@ -136,7 +136,8 @@ export const preloadApple = token => kit ||= (async () => {
     return await window.MusicKit.configure({ developerToken: token, app: { name: 'Music:mark', build: '1' } });
   } catch { kit = null; throw new Error('Apple Music을 불러오지 못했어요. 연결 토큰이 만료됐을 수도 있어요.'); }
 })();
-async function apple(path, body) {
+const expired = jwt => { try { return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now(); } catch { return false; } };
+async function apple(path, body, tries = 0) {
   const music = await kit;
   const r = await fetch('https://api.music.apple.com/v1/' + path, {
     method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + music.developerToken, 'Music-User-Token': music.musicUserToken, ...(body && { 'Content-Type': 'application/json' }) },
@@ -144,7 +145,12 @@ async function apple(path, body) {
   });
   if (r.ok) return r.status === 204 ? {} : r.json();
   if (r.status === 404 && !body) return { data: [] };
-  if (r.status === 401) throw new Error('Apple Music 연결 토큰이 만료됐어요. 새로 만들어야 해요.');
+  if (r.status === 401) {
+    if (expired(music.developerToken)) throw new Error('Apple Music 연결 토큰이 만료됐어요. 새로 만들어야 해요.');
+    // 새로 만든 키는 Apple 서버에 다 퍼질 때까지 가끔 거부된다. 거부된 요청은 처리되지 않으므로 다시 보내도 겹치지 않는다
+    if (tries < 4) { await sleep(1000 * (tries + 1)); return apple(path, body, tries + 1); }
+    throw new Error('Apple Music이 연결을 거부했어요. 잠시 뒤 이어서 해 주세요.');
+  }
   if (r.status === 403) { await music.unauthorize().catch(() => {}); throw new Error('Apple Music 로그인을 다시 해 주세요. Apple Music을 구독 중인 계정이어야 해요.'); }
   if (r.status === 429) throw new Error('Apple Music 요청 한도에 걸렸어요. 잠시 뒤 이어서 해 주세요.');
   throw new Error(`Apple Music 오류 (${r.status})`);
