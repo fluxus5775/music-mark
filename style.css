@@ -1,23 +1,24 @@
 :root {
-  --bg: #e8ece6; --card: #f7f9f5; --ink: #17201b; --soft: #56635b; --line: #c8d0c7; --hot: #c9341c; --on-hot: #fff;
+  --bg: #e8ece6; --card: #f7f9f5; --ink: #17201b; --soft: #56635b; --line: #c8d0c7; --hot: #f4721e; --on-hot: #111; --hot-text: #a8430a;
   color-scheme: light dark;
   font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #121815; --card: #1c2420; --ink: #e9eee9; --soft: #9dada3; --line: #344039; --hot: #ff6a4d; --on-hot: #1b0a06; }
+  :root { --bg: #121815; --card: #1c2420; --ink: #e9eee9; --soft: #9dada3; --line: #344039; --hot-text: #ff8f47; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; max-width: 1120px; margin: auto; }
-h1 { font-size: 22px; margin: 0; letter-spacing: -.02em; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+h1 img { width: 36px; height: 36px; border-radius: 8px; display: block; }
 h2 { font-size: 18px; margin: 0; } h3 { font-size: 16px; margin: 24px 0 0; }
 main { max-width: 1120px; margin: auto; padding: 0 20px; }
 button, input, select { font: inherit; color: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; }
 button { cursor: pointer; font-weight: 600; white-space: nowrap; }
 button:hover { border-color: var(--ink); }
 button:disabled { opacity: .5; cursor: default; }
-:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--hot-text); outline-offset: 2px; }
 .text { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); }
 .primary { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 .row { display: flex; gap: 8px; align-items: center; } .row input { flex: 1; min-width: 0; } .head { justify-content: space-between; }
@@ -66,6 +67,6 @@ dialog p { color: var(--soft); font-size: 14px; margin: 6px 0 12px; } dialog but
 dialog a { color: inherit; } code { user-select: all; color: var(--ink); overflow-wrap: anywhere; }
 #ask .row { margin-top: 14px; }
 .dest { display: grid; gap: 8px; margin: 14px 0; } .dest button { text-align: left; white-space: normal; } .dest small { display: block; font-weight: 400; color: var(--soft); font-size: 14px; }
-progress { width: 100%; accent-color: var(--hot); } .error { color: var(--hot) !important; }
-.tracks em { font-style: normal; font-size: 13px; color: var(--hot); }
+progress { width: 100%; accent-color: var(--hot); } .error { color: var(--hot-text) !important; }
+.tracks em { font-style: normal; font-size: 13px; color: var(--hot-text); }
 @media (prefers-reduced-motion: reduce) { #listen .ring { inset: -10px; } }
