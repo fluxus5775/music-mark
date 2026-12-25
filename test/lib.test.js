@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { judge, mergePlaylists, parseBackup, pickBest, sameTrack, toCSV } from '../lib.js';
+import { isoMs, judge, mergePlaylists, parseBackup, pickBest, sameTrack, toCSV } from '../lib.js';
 
 const t = { title: 'Good Day', artist: 'IU', duration: 233000 };
 test('같은 곡은 확실, 다른 버전은 확인 필요', () => {
@@ -31,3 +31,4 @@ test('백업을 두 번 불러와도 곡이 겹치지 않는다', () => {
   assert.equal(mine[0].tracks[0].art, '');
   assert.throws(() => parseBackup('{}'));
 });
+test('TIDAL 길이 형식', () => { assert.equal(isoMs('PT3M53S'), 233000); assert.equal(isoMs('PT1H2S'), 3602000); assert.equal(isoMs(''), 0); });

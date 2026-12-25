@@ -1,6 +1,7 @@
 import { cleanTrack, mergePlaylists, parseBackup, sameTrack, toCSV } from './lib.js';
 import { previewUrl, recognize, record, search } from './find.js';
-import { finishSpotifyLogin, forgetSpotify, preloadGoogle, redirectUri, spotifyTarget, youtubeTarget } from './transfer.js';
+import { appleTarget, finishLogin, preloadApple, preloadGoogle, redirectUri, spotifyTarget, tidalTarget, youtubeTarget } from './transfer.js';
+import { CONFIG } from './config.js';
 
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -15,7 +16,10 @@ const DATA = 'music-app.data', SETTINGS = 'music-app.settings';
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const load = () => JSON.parse(localStorage[DATA] || 'null') || { playlists: [{ id: newId(), name: '내 플레이리스트', tracks: [] }], recent: [], autoAdd: false };
 let data = load();
-let settings = JSON.parse(localStorage[SETTINGS] || '{}');
+let own = JSON.parse(localStorage[SETTINGS] || '{}'); // 이 기기에서 직접 넣은 값
+let settings; // 직접 넣은 값이 있으면 그것을, 없으면 앱에 들어 있는 값을 쓴다
+const readSettings = () => settings = { ...CONFIG, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v)) };
+readSettings();
 const save = () => {
   try { localStorage[DATA] = JSON.stringify(data); }
   catch { toast('저장 공간이 부족해서 저장하지 못했어요.'); }
@@ -174,13 +178,17 @@ const download = (name, text, type) => {
 };
 
 function openMove(p) {
+  // 로그인 창은 누른 직후에만 열 수 있어서 미리 불러 둔다
   if (settings.googleId) preloadGoogle().catch(() => {});
+  if (settings.appleToken) preloadApple(settings.appleToken).catch(() => {});
   const dest = (name, note, onclick) => h('button', { onclick }, name, h('small', { textContent: note }));
-  const go = (svc, key) => settings[key] ? startMove(p, svc) : (move.close(), openSettings(key));
+  const account = (svc, note) => dest(svc.name, settings[svc.key] ? note : '아직 연결되지 않았어요', () => settings[svc.key] ? startMove(p, svc) : (move.close(), openSettings(svc.key)));
   body.replaceChildren(title(`'${p.name}' ${p.tracks.length}곡 옮기기`), h('div', { className: 'dest' },
-    dest('Spotify', settings.spotifyId ? '내 계정에 비공개 플레이리스트로 만들어요' : '처음 한 번 설정이 필요해요', () => go(spotifyTarget, 'spotifyId')),
-    dest('YouTube Music', settings.googleId ? '내 계정에 비공개 플레이리스트로 만들어요. 하루 100곡 정도까지 가능해요' : '처음 한 번 설정이 필요해요', () => go(youtubeTarget, 'googleId')),
-    dest('Apple Music 등 다른 앱', 'CSV 파일로 받아서 TuneMyMusic이나 Soundiiz 같은 이동 서비스에 올려요', () => download(p.name + '.csv', toCSV(p.tracks), 'text/csv')),
+    account(spotifyTarget, '내 계정에 비공개 플레이리스트로 만들어요'),
+    account(tidalTarget, '내 계정에 만들어요. 링크를 아는 사람은 볼 수 있어요'),
+    account(appleTarget, '내 보관함에 플레이리스트로 만들어요'),
+    account(youtubeTarget, '내 계정에 비공개 플레이리스트로 만들어요. 하루 100곡 정도까지 가능해요'),
+    dest('그 밖의 앱', 'CSV 파일로 받아서 TuneMyMusic이나 Soundiiz 같은 이동 서비스에 올려요', () => download(p.name + '.csv', toCSV(p.tracks), 'text/csv')),
     dest('곡 목록 복사', '가수와 제목을 글자로 복사해요', async () => {
       try { await navigator.clipboard.writeText(p.tracks.map(t => `${t.artist} - ${t.title}`).join('\n')); toast('곡 목록을 복사했어요.'); move.close(); }
       catch { toast('복사하지 못했어요. CSV 파일을 이용해 주세요.'); }
@@ -253,11 +261,11 @@ async function send(p, svc, ids, job) {
       if (run !== moveRun) return toast(`${job.done}곡까지 옮기고 멈췄어요.`);
       step(job.done, `${job.done}/${ids.length}곡`);
       const part = ids.slice(job.done, job.done + svc.batch);
-      await svc.add(job.list.id, part);
+      job.skipped = (job.skipped || 0) + ((await svc.add(job.list.id, part))?.skipped || 0);
       job.done += part.length;
     }
     if (run !== moveRun) return toast(`${job.done}곡을 옮겼어요.`);
-    body.replaceChildren(title(`${ids.length}곡을 옮겼어요`), h('p', {}, link(`${svc.name}에서 '${p.name}' 열기`, job.list.url)), closeBtn());
+    body.replaceChildren(title(`${ids.length - job.skipped}곡을 옮겼어요`), job.skipped ? h('p', { textContent: `${job.skipped}곡은 ${svc.name}에서 받지 않았어요.` }) : '', h('p', {}, link(`${svc.name}에서 '${p.name}' 열기`, job.list.url)), closeBtn());
   } catch (e) {
     if (run !== moveRun) return;
     showError(job.done ? new Error(`${job.done}곡까지 옮겼어요. ${e.message}`) : e, () => send(p, svc, ids, job));
@@ -265,19 +273,18 @@ async function send(p, svc, ids, job) {
 }
 
 /* ---------- 설정, 백업 ---------- */
-const KEYS = ['auddToken', 'spotifyId', 'googleId'];
+const KEYS = ['auddToken', 'spotifyId', 'tidalId', 'googleId', 'appleToken'];
 function openSettings(focus) {
-  KEYS.forEach(k => $(k).value = settings[k] || '');
+  KEYS.forEach(k => $(k).value = own[k] || '');
+  $('manual').open = KEYS.indexOf(focus) > 0;
   $('redirect').textContent = redirectUri(); $('origin').textContent = location.origin;
   $('settings').returnValue = ''; $('settings').showModal(); if (focus) $(focus).focus();
 }
 $('openSettings').onclick = () => openSettings();
 $('settings').onclose = () => {
   if ($('settings').returnValue !== 'save') return;
-  const old = settings.spotifyId;
-  KEYS.forEach(k => settings[k] = $(k).value.trim());
-  if (old !== settings.spotifyId) forgetSpotify();
-  localStorage[SETTINGS] = JSON.stringify(settings); toast('설정을 저장했어요.');
+  KEYS.forEach(k => own[k] = $(k).value.trim());
+  localStorage[SETTINGS] = JSON.stringify(own); readSettings(); toast('설정을 저장했어요.');
 };
 $('backup').onclick = () => download(`음악 백업 ${new Date().toLocaleDateString('sv')}.json`, JSON.stringify({ app: 'music-app', playlists: data.playlists }, null, 1), 'application/json');
 $('restore').onclick = () => $('restoreFile').click();
@@ -293,5 +300,10 @@ $('restoreFile').onchange = async e => {
 /* ---------- 시작 ---------- */
 draw();
 if (!localStorage[DATA]) save();
-finishSpotifyLogin().then(id => { const p = id && listById(id); if (p) { document.body.dataset.tab = 'lists'; open = p.id; draw(); move.showModal(); startMove(p, spotifyTarget); } }, e => toast(e.message));
+finishLogin().then(back => {
+  const p = back && listById(back.playlistId);
+  if (!p) return;
+  document.body.dataset.tab = 'lists'; open = p.id; draw(); move.showModal();
+  startMove(p, back.svc === 'tidal' ? tidalTarget : spotifyTarget);
+}, e => toast(e.message));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

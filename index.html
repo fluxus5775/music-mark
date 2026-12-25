@@ -51,12 +51,13 @@
     <label for="auddToken">AudD 토큰 (듣고 찾기)</label>
     <input id="auddToken" autocomplete="off" spellcheck="false">
     <p>비워 두면 하루 10번까지 체험용으로 쓸 수 있어요. <a href="https://dashboard.audd.io" target="_blank" rel="noopener">토큰 받기</a></p>
-    <label for="spotifyId">Spotify Client ID</label>
-    <input id="spotifyId" autocomplete="off" spellcheck="false">
-    <p><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify 개발자 화면</a>에서 앱을 만들고 Redirect URI에 아래 주소를 넣어 주세요. Premium 계정이 필요해요.<br><code id="redirect"></code></p>
-    <label for="googleId">Google Client ID (YouTube Music)</label>
-    <input id="googleId" autocomplete="off" spellcheck="false">
-    <p><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud</a>에서 YouTube Data API v3를 켜고 '웹 애플리케이션' ID를 만든 뒤, 승인된 JavaScript 원본에 아래 주소를 넣어 주세요.<br><code id="origin"></code></p>
+    <details id="manual"><summary>서비스 연결 값 직접 넣기</summary>
+    <p>비워 두면 앱에 들어 있는 값을 써요. 서비스에 등록할 주소는 <code id="redirect"></code>, Google에는 <code id="origin"></code> 이에요.</p>
+    <label for="spotifyId">Spotify Client ID</label><input id="spotifyId" autocomplete="off" spellcheck="false">
+    <label for="tidalId">TIDAL Client ID</label><input id="tidalId" autocomplete="off" spellcheck="false">
+    <label for="googleId">Google Client ID</label><input id="googleId" autocomplete="off" spellcheck="false">
+    <label for="appleToken">Apple Music 개발자 토큰</label><input id="appleToken" autocomplete="off" spellcheck="false">
+    </details>
     <p>여기 적은 값은 이 기기의 브라우저에만 저장돼요.</p>
     <button value="save" class="primary">설정 저장</button>
     <h3>백업</h3>

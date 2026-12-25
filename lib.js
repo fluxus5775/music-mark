@@ -55,7 +55,8 @@ export const cleanTrack = t => ({
   title: String(t.title || ''), artist: String(t.artist || ''), album: String(t.album || ''),
   isrc: String(t.isrc || ''), duration: Number(t.duration) || 0,
   art: https(t.art), preview: https(t.preview), deezerId: Number(t.deezerId) || 0,
-  spotify: String(t.spotify || ''), youtube: String(t.youtube || ''), link: https(t.link),
+  spotify: String(t.spotify || ''), youtube: String(t.youtube || ''), tidal: String(t.tidal || ''),
+  appleMusic: String(t.appleMusic || ''), apple: String(t.apple || ''), // apple: 한국 스토어의 곡 번호 (다른 나라 계정이면 다시 찾는다) link: https(t.link),
 });
 
 export function fromAudd(r) {
@@ -64,12 +65,12 @@ export function fromAudd(r) {
     title: a?.name || r.title, artist: a?.artistName || r.artist, album: a?.albumName || r.album,
     isrc: a?.isrc || s?.external_ids?.isrc, duration: a?.durationInMillis || s?.duration_ms,
     art: a?.artwork?.url?.replace('{w}x{h}', '300x300') || s?.album?.images?.[0]?.url,
-    preview: a?.previews?.[0]?.url, spotify: s?.uri, link: a?.url || r.song_link,
+    preview: a?.previews?.[0]?.url, spotify: s?.uri, apple: a?.playParams?.id, link: a?.url || r.song_link,
   });
 }
 export const fromItunes = r => cleanTrack({
   title: r.trackName, artist: r.artistName, album: r.collectionName, duration: r.trackTimeMillis,
-  art: r.artworkUrl100?.replace('100x100', '300x300'), preview: r.previewUrl, link: r.trackViewUrl,
+  art: r.artworkUrl100?.replace('100x100', '300x300'), preview: r.previewUrl, apple: r.trackId, link: r.trackViewUrl,
 });
 export const fromDeezer = r => cleanTrack({
   title: r.title, artist: r.artist?.name, album: r.album?.title, isrc: r.isrc, duration: r.duration * 1000,
@@ -106,3 +107,6 @@ export function encodeWav(samples, rate) {
   samples.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
   return new Blob([v], { type: 'audio/wav' });
 }
+
+// ISO 8601 길이(PT3M53S)를 밀리초로
+export const isoMs = s => { const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?$/.exec(s || ''); return m ? ((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) * 1000 : 0; };
