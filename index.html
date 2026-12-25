@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Music:mark</title>
+<meta name="theme-color" content="#e8ece6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="find">
+<header>
+  <h1>Music:mark</h1>
+  <button id="openSettings" class="text">설정</button>
+</header>
+<main>
+  <section id="find" aria-label="노래 찾기">
+    <div class="listen">
+      <button id="listen" aria-describedby="listenHint"><span class="ring"></span><span id="listenLabel">듣고 찾기</span></button>
+      <p id="listenHint" role="status">나오는 노래를 9초 동안 듣고 제목을 찾아요</p>
+    </div>
+    <form id="searchForm" role="search">
+      <label for="q">제목이나 가수로 찾기</label>
+      <div class="row"><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button>찾기</button></div>
+    </form>
+    <div class="target">
+      <label for="target">담을 곳</label>
+      <select id="target"></select>
+      <label class="check"><input type="checkbox" id="autoAdd"> 듣고 찾으면 바로 담기</label>
+    </div>
+    <h2 id="resultsTitle"></h2>
+    <ul id="results" class="tracks"></ul>
+  </section>
+  <section id="lists" aria-label="플레이리스트">
+    <div class="row head"><h2>플레이리스트</h2><button id="newList" class="text">새로 만들기</button></div>
+    <div id="chips"></div>
+    <div id="listView"></div>
+  </section>
+</main>
+<nav aria-label="화면 이동">
+  <button data-go="find">찾기</button><button data-go="lists">플레이리스트</button>
+</nav>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <form method="dialog">
+    <h2 id="settingsTitle">설정</h2>
+    <label for="auddToken">AudD 토큰 (듣고 찾기)</label>
+    <input id="auddToken" autocomplete="off" spellcheck="false">
+    <p>비워 두면 하루 10번까지 체험용으로 쓸 수 있어요. <a href="https://dashboard.audd.io" target="_blank" rel="noopener">토큰 받기</a></p>
+    <label for="spotifyId">Spotify Client ID</label>
+    <input id="spotifyId" autocomplete="off" spellcheck="false">
+    <p><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify 개발자 화면</a>에서 앱을 만들고 Redirect URI에 아래 주소를 넣어 주세요. Premium 계정이 필요해요.<br><code id="redirect"></code></p>
+    <label for="googleId">Google Client ID (YouTube Music)</label>
+    <input id="googleId" autocomplete="off" spellcheck="false">
+    <p><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud</a>에서 YouTube Data API v3를 켜고 '웹 애플리케이션' ID를 만든 뒤, 승인된 JavaScript 원본에 아래 주소를 넣어 주세요.<br><code id="origin"></code></p>
+    <p>여기 적은 값은 이 기기의 브라우저에만 저장돼요.</p>
+    <button value="save" class="primary">설정 저장</button>
+    <h3>백업</h3>
+    <p>플레이리스트는 기기마다 따로 저장돼요. 다른 기기로 가져가려면 백업 파일을 내보내서 그 기기에서 불러오세요.</p>
+    <div class="row"><button type="button" id="backup">백업 내보내기</button><button type="button" id="restore">백업 불러오기</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    <button value="cancel" class="text" formnovalidate>닫기</button>
+  </form>
+</dialog>
+<dialog id="move" aria-labelledby="moveTitle"><div id="moveBody"></div></dialog>
+<dialog id="ask" aria-labelledby="askLabel">
+  <form method="dialog"><label id="askLabel" for="askInput"></label><input id="askInput" maxlength="100" autocomplete="off">
+  <div class="row"><button value="ok" class="primary" id="askOk"></button><button value="cancel" class="text" formnovalidate>취소</button></div></form>
+</dialog>
+<audio id="player"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
